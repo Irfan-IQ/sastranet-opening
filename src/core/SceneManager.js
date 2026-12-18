@@ -27,16 +27,26 @@ export class SceneManager {
   }
 
   _setupLights() {
-    const amb = new THREE.AmbientLight(0x2a323e, 0.8);
+    // Cool emerald-tinted ambient so the dark stone never goes to pure black.
+    const amb = new THREE.AmbientLight(0x1a2a28, 0.75);
     this.scene.add(amb);
     this.lights.ambient = amb;
 
-    const sunLight = new THREE.DirectionalLight(0xffb366, 0.0);
+    // Key "dawn" directional — subdued amber at its peak, never fully warm.
+    const sunLight = new THREE.DirectionalLight(0xffc896, 0.0);
     sunLight.position.set(0, 20, -20);
     this.scene.add(sunLight);
     this.lights.sun = sunLight;
 
-    const rim = new THREE.PointLight(0x4affc2, 0.0, 60, 2);
+    // Moonlight rim — cool cyan from the opposite side of the castle. Always
+    // on so the gothic silhouette keeps a cold edge even in Act I darkness.
+    const moon = new THREE.DirectionalLight(0x6ab0d8, 0.55);
+    moon.position.set(28, 35, 20);
+    this.scene.add(moon);
+    this.lights.moon = moon;
+
+    // Emerald fill — scene-driven intensity (corruption, emergence).
+    const rim = new THREE.PointLight(0x4affc2, 0.0, 70, 2);
     rim.position.set(0, 10, -10);
     this.scene.add(rim);
     this.lights.emerald = rim;

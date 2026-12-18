@@ -50,10 +50,11 @@ export class Renderer {
     this.renderer.setClearColor(0x000000, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.95;
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x030509, 0.011);
+    // Fog with a faint emerald tint — deepens the gothic atmosphere.
+    this.scene.fog = new THREE.FogExp2(0x060c0a, 0.013);
 
     this._size = new THREE.Vector2();
     this._pxRatio = this._pickPixelRatio();
@@ -67,8 +68,9 @@ export class Renderer {
 
   _pickPixelRatio() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (this.quality === 'high') return dpr;
-    if (this.quality === 'medium') return Math.min(dpr, 1.5);
+    // Cap DPR conservatively for mobile — fill-rate is the main bottleneck.
+    if (this.quality === 'high') return Math.min(dpr, 1.75);
+    if (this.quality === 'medium') return Math.min(dpr, 1.35);
     return 1;
   }
 
@@ -79,11 +81,11 @@ export class Renderer {
     const renderPass = new RenderPass(this.scene, camera);
     this.composer.addPass(renderPass);
 
-    const bloomStrength = this.quality === 'low' ? 0.35 : this.quality === 'medium' ? 0.55 : 0.75;
-    // params: (resolution, strength, radius, threshold) — high threshold = only highlights bloom
+    const bloomStrength = this.quality === 'low' ? 0.42 : this.quality === 'medium' ? 0.62 : 0.80;
+    // Threshold 0.78 lets emerald windows + gold trim bloom cleanly without hazing the sky.
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this._size.x, this._size.y),
-      bloomStrength, 0.45, 0.82,
+      bloomStrength, 0.55, 0.78,
     );
     this.composer.addPass(this.bloomPass);
 
@@ -130,7 +132,7 @@ export class Renderer {
     this.quality = q;
     this._pxRatio = this._pickPixelRatio();
     if (this.bloomPass) {
-      this.bloomPass.strength = q === 'low' ? 0.35 : q === 'medium' ? 0.55 : 0.75;
+      this.bloomPass.strength = q === 'low' ? 0.42 : q === 'medium' ? 0.62 : 0.80;
     }
     this.resize();
   }

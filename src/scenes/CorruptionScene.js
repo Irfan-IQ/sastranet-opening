@@ -26,10 +26,10 @@ export function buildCorruption(tl, ctx) {
   // Emerald particles stream in
   tl.to(particlesGreen.mat.uniforms.uOpacity, { value: 0.9, duration: 1.8, ease: 'power2.out' }, 11.4);
 
-  // Camera: slow parallax arc. Keep the castle centered.
-  tl.to(cam.camera.position, { x: 12, y: 11, z: 50, duration: 2.6, ease: 'sine.inOut' }, 10.0);
-  tl.to(cam.target, { x: 0, y: 17, z: 0, duration: 2.6, ease: 'sine.inOut' }, 10.0);
-  tl.to(cam.camera.position, { x: -6, y: 13, z: 48, duration: 2.4, ease: 'sine.inOut' }, 12.6);
+  // Camera: slow parallax arc. Keep the castle centered, apex in frame.
+  tl.to(cam.camera.position, { x: 12, y: 13, z: 68, duration: 2.6, ease: 'sine.inOut' }, 10.0);
+  tl.to(cam.target, { x: 0, y: 16, z: 0, duration: 2.6, ease: 'sine.inOut' }, 10.0);
+  tl.to(cam.camera.position, { x: -8, y: 15, z: 66, duration: 2.4, ease: 'sine.inOut' }, 12.6);
 
   if (audio) {
     tl.add(() => audio.cue('drone'), 10.4);

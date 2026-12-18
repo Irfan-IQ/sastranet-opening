@@ -28,10 +28,37 @@ export class CelestialFortress {
       color: 0x8a6a2b, roughness: 0.35, metalness: 0.8,
       emissive: 0x241706, emissiveIntensity: 0.4,
     });
-    const windowEmissive = new THREE.MeshBasicMaterial({
-      color: 0x72ffcc, transparent: true, opacity: 0.0, side: THREE.DoubleSide,
-      toneMapped: false,
+    // Window glow: shader-based so each slit renders as a soft pointed-arch
+    // shape (round top, tall body, feathered edge) instead of a crisp rectangle.
+    const windowEmissive = new THREE.ShaderMaterial({
+      transparent: true, side: THREE.DoubleSide, depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uGlow: { value: 0.0 },
+        uColor: { value: new THREE.Color(0x7affd0) },
+      },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);}`,
+      fragmentShader: `
+        uniform float uGlow; uniform vec3 uColor;
+        varying vec2 vUv;
+        void main(){
+          vec2 p = vUv - vec2(0.5, 0.42);
+          // Gothic pointed arch mask: capsule body + circle top
+          float body = 1.0 - smoothstep(0.08, 0.22, abs(p.x));
+          float tall = 1.0 - smoothstep(0.30, 0.48, abs(p.y));
+          float shape = body * tall;
+          // Pointed top: carve a notch at the top corners
+          float topCorner = smoothstep(0.30, 0.46, p.y) * smoothstep(0.08, 0.22, abs(p.x));
+          shape = clamp(shape - topCorner, 0.0, 1.0);
+          // Soft inner glow + hot core
+          float core = pow(shape, 1.5);
+          float halo = pow(shape, 0.5) * 0.35;
+          float a = (core + halo) * uGlow;
+          vec3 col = uColor * (1.1 + core * 0.8);
+          gl_FragColor = vec4(col, a);
+        }`,
     });
+    windowEmissive.toneMapped = false;
     this.mats = { stoneDark, stoneMid, roofMetal, goldTrim, windowEmissive };
 
     // Enable shadows on the solid materials
@@ -90,10 +117,24 @@ export class CelestialFortress {
     needle.castShadow = true;
     keep.add(needle);
 
-    // apex orb
-    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), goldTrim);
-    orb.position.y = 37;
-    keep.add(orb);
+    // Apex lantern — small gold cage with an emerald core.
+    const cage = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 6, 16), goldTrim);
+    cage.position.y = 37; cage.rotation.x = Math.PI / 2;
+    keep.add(cage);
+    const cage2 = cage.clone(); cage2.rotation.x = 0; keep.add(cage2);
+    const apexOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0x8affd8, toneMapped: false }),
+    );
+    apexOrb.position.y = 37;
+    this.apexOrb = apexOrb;
+    this.apexOrbMat = apexOrb.material;
+    keep.add(apexOrb);
+    // Tiny gold cross finial above
+    const finialBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.2, 0.06), goldTrim);
+    finialBar.position.y = 38.3; keep.add(finialBar);
+    const finialArm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.06), goldTrim);
+    finialArm.position.y = 38.1; keep.add(finialArm);
 
     // flying buttresses around keep base
     const flyer = new THREE.BoxGeometry(0.5, 11, 2.2);
@@ -190,8 +231,27 @@ export class CelestialFortress {
       this.group.add(m);
     }
 
-    // ============ Windows (instanced emerald rectangles) ============
+    // ============ Windows (instanced emerald arched glows) ============
     this._buildWindowGrid(windowEmissive);
+
+    // ============ Emerald interior point lights ============
+    // A handful of PointLights sit inside the keep and corner towers. Their
+    // intensity is driven by state.windowGlow so the stone actually glows
+    // rather than just the window quads.
+    this.pointLights = [];
+    const pl = (x, y, z, dist, baseI) => {
+      const l = new THREE.PointLight(0x5dffbe, 0, dist, 2);
+      l.position.set(x, y, z);
+      l.userData.baseI = baseI;
+      this.group.add(l);
+      this.pointLights.push(l);
+    };
+    pl(0, 8, 0, 22, 2.6);      // central keep
+    pl(0, 18, 0, 18, 1.8);     // upper keep
+    pl(-9, 6, -9, 14, 1.3);    // back-left tower
+    pl(9, 6, -9, 14, 1.3);     // back-right tower
+    pl(-11, 4, 9, 12, 1.1);    // front-left tower
+    pl(11, 4, 9, 12, 1.1);     // front-right tower
 
     // ============ Foundation plinth ============
     const plinth = new THREE.Mesh(
@@ -332,8 +392,9 @@ export class CelestialFortress {
   }
 
   _buildWindowGrid(mat) {
-    // Narrow vertical gothic slits — sparser, taller, feel hand-placed.
-    const wGeo = new THREE.PlaneGeometry(0.28, 1.6);
+    // Pointed-arch glow quads. Wider plane than before to give the shader
+    // room for the arched shape with soft edges.
+    const wGeo = new THREE.PlaneGeometry(0.55, 1.9);
     const positions = [];
     // Keep body — 4 orientations per tier, slight stagger
     for (let tier = 0; tier < 5; tier++) {
@@ -353,8 +414,8 @@ export class CelestialFortress {
         positions.push({ x: Math.cos(a) * r, y, z: Math.sin(a) * r, ry: a });
       }
     }
-    // Corner towers — 3 slits per tier, spread
-    const corners = [[-9, -9], [9, -9], [-11, 4], [11, 4], [-5, -7], [5, -7]];
+    // Corner / side towers — real tower positions, no duplicates.
+    const corners = [[-9, -9], [9, -9], [-11, 9], [11, 9], [-5, -7], [5, -7]];
     for (const [cx, cz] of corners) {
       for (let tier = 0; tier < 3; tier++) {
         for (let i = 0; i < 3; i++) {
@@ -387,12 +448,21 @@ export class CelestialFortress {
   }
 
   setWindowGlow(a) {
-    this.windowMat.opacity = a;
+    this.windowMat.uniforms.uGlow.value = a;
   }
 
   syncFromState() {
-    this.setWindowGlow(this.state.windowGlow);
-    // energyFlow could drive gold trim emissive in a future pass
+    const g = this.state.windowGlow;
+    this.setWindowGlow(g);
     this.mats.goldTrim.emissiveIntensity = 0.4 + this.state.energyFlow * 1.6;
+    // Apex lantern pulses with the window glow + energy flow.
+    if (this.apexOrbMat) {
+      const k = 0.55 + g * 0.6 + this.state.energyFlow * 0.4;
+      this.apexOrbMat.color.setRGB(0.55 * k, 1.0 * k, 0.86 * k);
+    }
+    // Interior emerald lights follow window state so stone actually glows.
+    if (this.pointLights) {
+      for (const l of this.pointLights) l.intensity = l.userData.baseI * g;
+    }
   }
 }

@@ -4,10 +4,11 @@
 export function buildVoid(tl, ctx) {
   const { atmosphere, lightning, cam, audio, textEls } = ctx;
 
-  // Opening shot — pulled back, slight downward tilt so the fortress commands.
-  tl.set(cam.camera.position, { x: 0, y: 9, z: 82 }, 0);
-  tl.set(cam.target, { x: 0, y: 17, z: 0 }, 0);
-  tl.to(cam.camera.position, { z: 78, duration: 4, ease: 'power1.inOut' }, 0);
+  // Opening shot — well back so the full fortress fits, with headroom above
+  // the apex. Very slow dolly so the opening breathes.
+  tl.set(cam.camera.position, { x: 0, y: 12, z: 105 }, 0);
+  tl.set(cam.target, { x: 0, y: 15, z: 0 }, 0);
+  tl.to(cam.camera.position, { z: 95, duration: 4, ease: 'power1.inOut' }, 0);
 
   tl.set(atmosphere.mat.uniforms.uDark, { value: 0.0 }, 0);
   tl.set(atmosphere.mat.uniforms.uRise, { value: 0.0 }, 0);

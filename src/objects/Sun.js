@@ -14,7 +14,7 @@ export class Sun {
         uEclipse: { value: 0 },                    // 0..1 dark circle across face
         uFractureBreak: { value: 0 },              // 0..1 kills the sun at climax
         uColorHot: { value: new THREE.Color(0xfff2c0) },
-        uColorWarm: { value: new THREE.Color(0xff9a3c) },
+        uColorWarm: { value: new THREE.Color(0xb57640) },
         uColorCorrupt: { value: new THREE.Color(0x3fff9a) },
       },
       vertexShader: `

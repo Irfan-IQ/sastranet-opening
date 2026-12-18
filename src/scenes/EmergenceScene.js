@@ -22,8 +22,8 @@ export function buildEmergence(tl, ctx) {
     tl.to(tower.state, { windowGlow: 0.55, energyFlow: 0.5, duration: 1.4 }, 20.6);
   }
 
-  // Camera slow push toward the castle for the reveal
-  tl.to(cam.camera.position, { x: 0, y: 11, z: 46, duration: 4.0, ease: 'power2.out' }, 20.4);
+  // Camera slow push toward the castle for the reveal — logo sits in front.
+  tl.to(cam.camera.position, { x: 0, y: 14, z: 58, duration: 4.0, ease: 'power2.out' }, 20.4);
   tl.to(cam.target, { x: 0, y: 15, z: 0, duration: 4.0, ease: 'power2.out' }, 20.4);
 
   // Logo reveal

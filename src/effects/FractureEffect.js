@@ -21,68 +21,42 @@ export class FractureEffect {
         precision highp float;
         uniform float uTime, uProgress, uIntensity;
         varying vec2 vUv;
-        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);}
-        // Voronoi edge network
-        float cracks(vec2 uv, float scale){
-          vec2 st = uv * scale;
-          vec2 g = floor(st);
-          vec2 f = fract(st);
-          float minDistA = 8.0;
-          float minDistB = 8.0;
-          for(int y=-1;y<=1;y++){
-            for(int x=-1;x<=1;x++){
-              vec2 nb = vec2(float(x), float(y));
-              vec2 p = vec2(hash(g+nb), hash(g+nb+17.1));
-              vec2 r = nb + p - f;
-              float d = dot(r,r);
-              if(d < minDistA){ minDistB = minDistA; minDistA = d; }
-              else if(d < minDistB){ minDistB = d; }
-            }
-          }
-          return sqrt(minDistB) - sqrt(minDistA);
-        }
-        // Radial branching streaks emanating from origin
-        float streaks(vec2 uv, vec2 origin){
-          vec2 d = uv - origin;
-          float ang = atan(d.y, d.x);
-          float r = length(d);
-          float n = hash(vec2(floor(ang * 10.0), 0.0));
-          float lanes = sin(ang * 22.0 + n * 6.28) * 0.5 + 0.5;
-          lanes = pow(lanes, 10.0);
-          float radMask = smoothstep(0.0, 0.25, r) * (1.0 - smoothstep(0.1, 0.9, r));
-          return lanes * radMask;
-        }
+        float hash(float n){ return fract(sin(n) * 43758.5453); }
         void main(){
+          // Centered on the castle's apex in frame.
           vec2 uv = vUv;
-          vec2 origin = vec2(0.5, 0.58);
-          float rad = distance(uv, origin);
+          vec2 origin = vec2(0.5, 0.52);
+          vec2 d = uv - origin;
+          // Compensate for portrait aspect so the shockwave is round.
+          d.x *= 1.78;
+          float rad = length(d);
+          float ang = atan(d.y, d.x);
 
-          // growth mask radiates from origin, pushed by uProgress
-          float grow = smoothstep(0.0, 0.55, uProgress * 1.05 - rad * 0.6);
+          // Expanding shockwave ring — thin, bright, fades fast.
+          float ringR = uProgress * 0.42;
+          float ring = exp(-pow((rad - ringR) * 36.0, 2.0));
+          ring *= smoothstep(0.0, 0.08, uProgress) * smoothstep(1.0, 0.55, uProgress);
 
-          // primary voronoi cracks (large)
-          float c1 = cracks(uv + vec2(uTime * 0.005, 0.0), 7.0);
-          // secondary fine cracks (small)
-          float c2 = cracks(uv * 1.4 + vec2(-uTime * 0.003, 0.002), 22.0);
-          float edge1 = smoothstep(0.018, 0.0, c1);
-          float edge2 = smoothstep(0.008, 0.0, c2) * 0.3;
+          // Radial lightning lanes — only within a tight disc around the origin.
+          float laneMask = 1.0 - smoothstep(0.08, 0.38, rad);
+          float lanes = 0.0;
+          for (float i = 0.0; i < 12.0; i += 1.0) {
+            float a0 = (i / 12.0) * 6.2831 + hash(i) * 6.28;
+            float diff = abs(mod(ang - a0 + 3.14159, 6.2831) - 3.14159);
+            float jitter = sin(ang * 22.0 + uTime * 2.0 + i) * 0.015;
+            lanes += smoothstep(0.015 + jitter, 0.0, diff) * (0.4 + hash(i + 1.7) * 0.6);
+          }
+          lanes *= laneMask * smoothstep(0.0, 0.25, uProgress);
 
-          // radial streaks biased toward impact point — fade quickly outward
-          float st = streaks(uv, origin) * smoothstep(1.0, 0.3, rad * 2.2);
+          // Hot core — a bright kernel at impact that fades through the act.
+          float core = exp(-rad * rad * 65.0) * (uProgress * 2.0 - uProgress * uProgress);
 
-          float lines = clamp(edge1 + edge2 + st * 0.4, 0.0, 1.0);
-          float a = lines * grow;
+          vec3 inner = vec3(0.90, 1.00, 0.95);
+          vec3 outer = vec3(0.18, 1.00, 0.55);
+          vec3 col = outer * (ring + lanes * 0.8) + inner * core * 1.2;
 
-          // core glow at origin, strongest early
-          float core = pow(1.0 - smoothstep(0.0, 0.06, rad), 2.5) * clamp(uProgress * 2.0 - uProgress*uProgress, 0.0, 1.0);
-
-          vec3 inner = vec3(0.85, 1.0, 0.92);
-          vec3 outer = vec3(0.14, 0.95, 0.5);
-          vec3 col = mix(outer, inner, pow(edge1, 2.0)) * lines;
-          col += vec3(0.6, 1.0, 0.75) * core;
-
-          float finalA = clamp(a * 0.9 + core * 0.7, 0.0, 1.0) * uIntensity;
-          gl_FragColor = vec4(col * uIntensity * 0.8, finalA);
+          float a = clamp(ring * 0.95 + lanes * 0.7 + core * 0.9, 0.0, 1.0) * uIntensity;
+          gl_FragColor = vec4(col * uIntensity, a);
         }`,
     });
     this.crack = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), crackMat);
@@ -123,7 +97,7 @@ export class FractureEffect {
       side: THREE.DoubleSide,
     });
     this.shardMat = shardMat;
-    this.count = 110;
+    this.count = 70;
     const inst = new THREE.InstancedMesh(shardGeo, shardMat, this.count);
     inst.frustumCulled = false;
     const dummy = new THREE.Object3D();
@@ -148,7 +122,7 @@ export class FractureEffect {
       this._velDir[i * 3 + 0] = x * outwardMag * 0.14 + (Math.random() - 0.5) * 0.6;
       this._velDir[i * 3 + 1] = (y - 7) * 0.15 + (Math.random() - 0.3) * 1.1;
       this._velDir[i * 3 + 2] = 1.4 + Math.random() * 2.0;
-      this._scales[i] = 0.35 + Math.random() * 0.75;
+      this._scales[i] = 0.22 + Math.random() * 0.55;
 
       dummy.position.set(x, y, z);
       dummy.rotation.set(this._baseRot[i * 3], this._baseRot[i * 3 + 1], this._baseRot[i * 3 + 2]);
@@ -165,7 +139,9 @@ export class FractureEffect {
 
   setProgress(p) {
     this.crackMat.uniforms.uProgress.value = p;
-    this.crackMat.uniforms.uIntensity.value = Math.min(0.85, p * 1.2);
+    // Intensity peaks early then fades, so the ring is only briefly visible.
+    const pulse = Math.sin(Math.min(1, p) * Math.PI);
+    this.crackMat.uniforms.uIntensity.value = pulse * 0.9;
     this.shardMat.opacity = Math.min(1, p * 1.5);
     this.shardMat.emissiveIntensity = p * 0.9;
 

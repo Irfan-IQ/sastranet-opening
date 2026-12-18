@@ -47,7 +47,7 @@ export class Terrain {
     geo.computeVertexNormals();
 
     const mat = new THREE.MeshStandardMaterial({
-      color: 0x0c0f13, roughness: 1.0, metalness: 0.05,
+      color: 0x0d1114, roughness: 1.0, metalness: 0.05,
       flatShading: true,
     });
     const mesh = new THREE.Mesh(geo, mat);

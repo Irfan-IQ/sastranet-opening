@@ -7,8 +7,8 @@ export function buildFracture(tl, ctx) {
   const grain = renderer.grainPass && renderer.grainPass.uniforms;
 
   // Dead silence — camera settles on a strong head-on composition
-  tl.to(cam.camera.position, { x: 0, y: 11, z: 50, duration: 0.4, ease: 'none' }, 15.0);
-  tl.to(cam.target, { x: 0, y: 18, z: 0, duration: 0.4, ease: 'none' }, 15.0);
+  tl.to(cam.camera.position, { x: 0, y: 13, z: 70, duration: 0.4, ease: 'none' }, 15.0);
+  tl.to(cam.target, { x: 0, y: 16, z: 0, duration: 0.4, ease: 'none' }, 15.0);
   tl.to(sun.halo.material, { opacity: 0.2, duration: 0.2 }, 15.0);
 
   // The hit
@@ -49,9 +49,9 @@ export function buildFracture(tl, ctx) {
   }
 
   // Camera: kicked back on the big hits, then a slow drift as the world fades
-  tl.to(cam.camera.position, { z: 58, duration: 1.2, ease: 'power2.inOut' }, 16.0);
-  tl.to(cam.camera.position, { z: 72, y: 15, duration: 1.0, ease: 'power3.out' }, 18.0);
-  tl.to(cam.camera.position, { z: 60, y: 12, duration: 1.4, ease: 'sine.inOut' }, 19.0);
+  tl.to(cam.camera.position, { z: 78, duration: 1.2, ease: 'power2.inOut' }, 16.0);
+  tl.to(cam.camera.position, { z: 86, y: 16, duration: 1.0, ease: 'power3.out' }, 18.0);
+  tl.to(cam.camera.position, { z: 72, y: 14, duration: 1.4, ease: 'sine.inOut' }, 19.0);
 
   // Collapse to black
   tl.to(atmosphere.mat.uniforms.uDark, { value: 0.0, duration: 1.2, ease: 'power3.in' }, 18.6);

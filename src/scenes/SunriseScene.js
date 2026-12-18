@@ -20,12 +20,13 @@ export function buildSunrise(tl, ctx) {
   tl.to(sceneMgr.lights.ambient, { intensity: 0.75, duration: 3.5 }, 4.0);
 
   // Camera: slow cinematic dolly-in. Reveal defensive walls and towers.
-  // 4.0 → 7.0: approach, slight rise
-  tl.to(cam.camera.position, { y: 8, z: 62, duration: 3.0, ease: 'sine.inOut' }, 4.0);
-  tl.to(cam.target, { y: 16, duration: 3.0, ease: 'sine.inOut' }, 4.0);
+  // Keep the apex comfortably inside the frame throughout.
+  // 4.0 → 7.0: approach + slight rise
+  tl.to(cam.camera.position, { x: 0, y: 11, z: 82, duration: 3.0, ease: 'sine.inOut' }, 4.0);
+  tl.to(cam.target, { y: 15, duration: 3.0, ease: 'sine.inOut' }, 4.0);
   // 7.0 → 10.0: subtle lateral drift + continued push, framing the central keep
-  tl.to(cam.camera.position, { x: -4, y: 9, z: 52, duration: 3.0, ease: 'sine.inOut' }, 7.0);
-  tl.to(cam.target, { x: 0, y: 17, z: 0, duration: 3.0, ease: 'sine.inOut' }, 7.0);
+  tl.to(cam.camera.position, { x: -4, y: 10, z: 70, duration: 3.0, ease: 'sine.inOut' }, 7.0);
+  tl.to(cam.target, { x: 0, y: 16, z: 0, duration: 3.0, ease: 'sine.inOut' }, 7.0);
 
   // Intertitle: Act II
   const t2 = textEls.text1;

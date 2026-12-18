@@ -63,17 +63,19 @@ async function boot() {
   if (quality !== 'low') {
     renderer.renderer.shadowMap.enabled = true;
     renderer.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    const sunLight = sceneMgr.lights.sun;
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
-    sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 160;
-    sunLight.shadow.camera.left = -55;
-    sunLight.shadow.camera.right = 55;
-    sunLight.shadow.camera.top = 70;
-    sunLight.shadow.camera.bottom = -30;
-    sunLight.shadow.bias = -0.0005;
-    sunLight.position.set(-20, 60, -40);
+    // Moonlight is the shadow-caster (constant, cool) so the dark act still
+    // reads with depth. The sun directional light stays shadowless.
+    const moon = sceneMgr.lights.moon;
+    moon.castShadow = true;
+    const shadowRes = quality === 'high' ? 1024 : 768;
+    moon.shadow.mapSize.set(shadowRes, shadowRes);
+    moon.shadow.camera.near = 1;
+    moon.shadow.camera.far = 140;
+    moon.shadow.camera.left = -45;
+    moon.shadow.camera.right = 45;
+    moon.shadow.camera.top = 60;
+    moon.shadow.camera.bottom = -20;
+    moon.shadow.bias = -0.0005;
   }
 
   const atmosphere = new Atmosphere();
@@ -97,14 +99,19 @@ async function boot() {
   const clouds = new CloudLayer({ count: 5 });
   sceneMgr.groups.clouds.add(clouds.group);
 
-  const particlesGold = new ParticleSystem({ count: 180, color: 0xffd6a0, radius: 65 });
+  // Particle counts scale with the quality tier so weaker Androids stay smooth.
+  const pGoldCount   = quality === 'low' ? 70  : quality === 'medium' ? 120 : 180;
+  const pGreenCount  = quality === 'low' ? 140 : quality === 'medium' ? 260 : 380;
+  const debrisCount  = quality === 'low' ? 24  : quality === 'medium' ? 48  : 70;
+
+  const particlesGold = new ParticleSystem({ count: pGoldCount, color: 0xffd6a0, radius: 60 });
   particlesGold.mat.uniforms.uOpacity.value = 0.0;
   sceneMgr.groups.particles.add(particlesGold.points);
 
-  const particlesGreen = new ParticleSystem({ count: 380, color: 0x4affc2, radius: 55 });
+  const particlesGreen = new ParticleSystem({ count: pGreenCount, color: 0x4affc2, radius: 55 });
   sceneMgr.groups.particles.add(particlesGreen.points);
 
-  const debris = new FlyingDebris({ count: quality === 'low' ? 30 : 60 });
+  const debris = new FlyingDebris({ count: debrisCount });
   sceneMgr.groups.particles.add(debris.inst);
 
   const lightning = new LightningEffect();
@@ -113,7 +120,9 @@ async function boot() {
   const fracture = new FractureEffect();
   sceneMgr.groups.fracture.add(fracture.group);
 
-  const hemi = new THREE.HemisphereLight(0x4a6a60, 0x060810, 0.55);
+  // Hemisphere fills shadows with a cool emerald sky and a very dark ground
+  // so the gothic silhouette keeps its weight.
+  const hemi = new THREE.HemisphereLight(0x3a6a5a, 0x050709, 0.6);
   renderer.scene.add(hemi);
 
   const logoImg = document.getElementById('logo-img');
@@ -208,9 +217,13 @@ async function boot() {
 function pickDefaultQuality() {
   const dpr = window.devicePixelRatio || 1;
   const narrow = Math.min(window.innerWidth, window.innerHeight) < 500;
-  if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) return 'low';
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem = navigator.deviceMemory || 4;
+  // Real-device heuristics for ~18k university Android users: stay conservative.
+  if (cores <= 4 || mem <= 3) return 'low';
   if (narrow && dpr >= 3) return 'medium';
-  return 'high';
+  if (cores >= 8 && dpr <= 2) return 'high';
+  return 'medium';
 }
 
 function applyRatio(r) {
