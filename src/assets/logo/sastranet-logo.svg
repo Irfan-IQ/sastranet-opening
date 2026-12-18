@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="50%" r="55%">
+      <stop offset="0" stop-color="#eafff5"/>
+      <stop offset="0.5" stop-color="#58f2b2"/>
+      <stop offset="1" stop-color="#0d5a3a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eafff2"/>
+      <stop offset="1" stop-color="#4affc2"/>
+    </linearGradient>
+  </defs>
+  <circle cx="200" cy="200" r="150" fill="url(#g)" opacity="0.35"/>
+  <g fill="none" stroke="url(#lg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="200" cy="200" r="140" stroke-opacity="0.9"/>
+    <circle cx="200" cy="200" r="100" stroke-opacity="0.6"/>
+    <path d="M200 60 L200 340" stroke-opacity="0.85"/>
+    <path d="M60 200 L340 200" stroke-opacity="0.85"/>
+    <path d="M110 110 L290 290" stroke-opacity="0.5"/>
+    <path d="M290 110 L110 290" stroke-opacity="0.5"/>
+  </g>
+  <g font-family="Georgia, serif" text-anchor="middle" fill="url(#lg)">
+    <text x="200" y="215" font-size="48" letter-spacing="8">SASTRANET</text>
+  </g>
+</svg>

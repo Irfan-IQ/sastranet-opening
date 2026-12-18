@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#000000" />
+    <title>Sastranet — After the Dawn</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="stage"></canvas>
+      <div id="overlay">
+        <div class="scene-text" id="scene-text-1"><span>Even the longest night gives way to dawn.</span></div>
+        <div class="scene-text tagline" id="scene-text-2"><span>Every dawn has its doom.</span></div>
+        <div class="logo-wrap" id="logo-wrap">
+          <img id="logo-img" alt="Sastranet" />
+        </div>
+      </div>
+      <div id="start-screen">
+        <div class="start-title">SASTRANET</div>
+        <div class="start-sub">After the Dawn</div>
+        <button id="start-btn" aria-label="Start experience">BEGIN</button>
+        <div class="start-hint">Use headphones · Portrait mode</div>
+      </div>
+      <div id="debug-panel" class="hidden">
+        <div class="row">
+          <button data-act="play">Play</button>
+          <button data-act="pause">Pause</button>
+          <button data-act="resume">Resume</button>
+          <button data-act="restart">Restart</button>
+          <button data-act="mute">Mute</button>
+        </div>
+        <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" />
+        <div class="row">
+          <button data-scene="1">1</button>
+          <button data-scene="2">2</button>
+          <button data-scene="3">3</button>
+          <button data-scene="4">4</button>
+          <button data-scene="5">5</button>
+          <select id="quality">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div id="fps">FPS: --</div>
+        <div class="row ratios">
+          <button data-ratio="9:16">9:16</button>
+          <button data-ratio="19.5:9">19.5:9</button>
+          <button data-ratio="20:9">20:9</button>
+          <button data-ratio="full">Full</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
